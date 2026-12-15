@@ -271,6 +271,50 @@ export default {
   --ink-2: #334155;
   --muted: #64748b;
 
+  /* Neutral slate scale used by components (swapped in dark mode) */
+  --slate-800: #1e293b;
+  --slate-600: #475569;
+  --slate-400: #94a3b8;
+  --slate-300: #cbd5e1;
+  --hover-bg: rgba(255, 255, 255, 0.6);
+  /* "Solid" controls (primary buttons, tooltips): dark-on-light in light mode, inverted in dark */
+  --solid-bg: #0f172a;
+  --solid-hover: #1e293b;
+  --solid-ink: #ffffff;
+  --c-fef2f2: #fef2f2;
+  --c-fee2e2: #fee2e2;
+  --c-fecaca: #fecaca;
+  --c-d1fae5: #d1fae5;
+  --c-a7f3d0: #a7f3d0;
+  --c-f0fdf4: #f0fdf4;
+  --c-bbf7d0: #bbf7d0;
+  --c-86efac: #86efac;
+  --c-dbeafe: #dbeafe;
+  --c-eff6ff: #eff6ff;
+  --c-bfdbfe: #bfdbfe;
+  --c-93c5fd: #93c5fd;
+  --c-e0e7ff: #e0e7ff;
+  --c-f5f3ff: #f5f3ff;
+  --c-c4b5fd: #c4b5fd;
+  --c-fffbeb: #fffbeb;
+  --c-fed7aa: #fed7aa;
+  --c-fcd34d: #fcd34d;
+  --c-f0fdfa: #f0fdfa;
+  --c-99f6e4: #99f6e4;
+  --c-991b1b: #991b1b;
+  --c-92400e: #92400e;
+  --c-065f46: #065f46;
+  --c-1e40af: #1e40af;
+  --c-166534: #166534;
+  --c-3730a3: #3730a3;
+  --t-2563eb: #2563eb;
+  --t-dc2626: #dc2626;
+  --t-059669: #059669;
+  --t-d97706: #d97706;
+  --t-16a34a: #16a34a;
+  --t-ea580c: #ea580c;
+  --t-0f766e: #0f766e;
+
   --radius: 12px;
 
   /* Spacing scale (4px steps) */
@@ -288,6 +332,78 @@ export default {
   --card-pad: 28px;
   --grid-gap: var(--space-6);
   --row-h: 56px;
+}
+
+/* Dark theme. Applied via <html data-theme="dark"> (see useTheme + the inline script in index.html).
+   Neutrals invert the slate scale; pale status tints become translucent hues so they sit on dark
+   surfaces; saturated status colors (green/blue/yellow/red) stay as-is for charts and bars, while
+   their text variants (--t-*) are lightened to keep AA contrast. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sidebar-bg: #0b1220;
+  --sidebar-ink: #cbd5e1;
+  --sidebar-muted: #94a3b8;
+  --nav-active-bg: #1e293b;
+  --nav-active-ink: #5eead4;
+  --nav-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --accent: #14b8a6;
+  --accent-ink: #2dd4bf;
+  --accent-soft: rgba(20, 184, 166, 0.14);
+  --accent-border: rgba(20, 184, 166, 0.4);
+  --canvas: #0f172a;
+  --surface: #1e293b;
+  --surface-muted: #19243a;
+  --border: #334155;
+  --border-soft: #283548;
+  --ink: #f1f5f9;
+  --ink-2: #cbd5e1;
+  --muted: #94a3b8;
+  --slate-800: #e2e8f0;
+  --slate-600: #94a3b8;
+  --slate-400: #64748b;
+  --slate-300: #475569;
+  --hover-bg: rgba(255, 255, 255, 0.07);
+  --solid-bg: #e2e8f0;
+  --solid-hover: #f1f5f9;
+  --solid-ink: #0f172a;
+  --c-fef2f2: rgba(239,68,68,.12);
+  --c-fee2e2: rgba(239,68,68,.18);
+  --c-fecaca: rgba(239,68,68,.28);
+  --c-d1fae5: rgba(16,185,129,.18);
+  --c-a7f3d0: rgba(16,185,129,.35);
+  --c-f0fdf4: rgba(34,197,94,.12);
+  --c-bbf7d0: rgba(34,197,94,.35);
+  --c-86efac: rgba(34,197,94,.45);
+  --c-dbeafe: rgba(59,130,246,.22);
+  --c-eff6ff: rgba(59,130,246,.12);
+  --c-bfdbfe: rgba(59,130,246,.35);
+  --c-93c5fd: rgba(59,130,246,.5);
+  --c-e0e7ff: rgba(99,102,241,.22);
+  --c-f5f3ff: rgba(139,92,246,.14);
+  --c-c4b5fd: rgba(139,92,246,.4);
+  --c-fffbeb: rgba(245,158,11,.12);
+  --c-fed7aa: rgba(249,115,22,.28);
+  --c-fcd34d: rgba(245,158,11,.45);
+  --c-f0fdfa: rgba(20,184,166,.14);
+  --c-99f6e4: rgba(20,184,166,.4);
+  --c-991b1b: #fca5a5;
+  --c-92400e: #fcd34d;
+  --c-065f46: #6ee7b7;
+  --c-1e40af: #93c5fd;
+  --c-166534: #86efac;
+  --c-3730a3: #a5b4fc;
+  --t-2563eb: #60a5fa;
+  --t-dc2626: #f87171;
+  --t-059669: #34d399;
+  --t-d97706: #fbbf24;
+  --t-16a34a: #4ade80;
+  --t-ea580c: #fb923c;
+  --t-0f766e: #2dd4bf;
+}
+
+/* Native form controls (sliders, scrollbars) follow the active theme */
+input[type="range"] {
+  accent-color: var(--accent);
 }
 
 * {
@@ -455,19 +571,19 @@ body {
 }
 
 .stat-card.warning .stat-value {
-  color: #ea580c;
+  color: var(--t-ea580c);
 }
 
 .stat-card.success .stat-value {
-  color: #059669;
+  color: var(--t-059669);
 }
 
 .stat-card.danger .stat-value {
-  color: #dc2626;
+  color: var(--t-dc2626);
 }
 
 .stat-card.info .stat-value {
-  color: #2563eb;
+  color: var(--t-2563eb);
 }
 
 /* Cards */
@@ -556,53 +672,53 @@ tbody tr:hover {
 }
 
 .badge.success {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--c-d1fae5);
+  color: var(--c-065f46);
 }
 
 .badge.warning {
-  background: #fed7aa;
-  color: #92400e;
+  background: var(--c-fed7aa);
+  color: var(--c-92400e);
 }
 
 .badge.danger {
-  background: #fecaca;
-  color: #991b1b;
+  background: var(--c-fecaca);
+  color: var(--c-991b1b);
 }
 
 .badge.info {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--c-dbeafe);
+  color: var(--c-1e40af);
 }
 
 .badge.increasing {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--c-d1fae5);
+  color: var(--c-065f46);
 }
 
 .badge.decreasing {
-  background: #fecaca;
-  color: #991b1b;
+  background: var(--c-fecaca);
+  color: var(--c-991b1b);
 }
 
 .badge.stable {
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--c-e0e7ff);
+  color: var(--c-3730a3);
 }
 
 .badge.high {
-  background: #fecaca;
-  color: #991b1b;
+  background: var(--c-fecaca);
+  color: var(--c-991b1b);
 }
 
 .badge.medium {
-  background: #fed7aa;
-  color: #92400e;
+  background: var(--c-fed7aa);
+  color: var(--c-92400e);
 }
 
 .badge.low {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--c-dbeafe);
+  color: var(--c-1e40af);
 }
 
 .loading {
@@ -613,9 +729,9 @@ tbody tr:hover {
 }
 
 .error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--c-fef2f2);
+  border: 1px solid var(--c-fecaca);
+  color: var(--c-991b1b);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius);
   margin: var(--space-4) 0;

@@ -243,7 +243,7 @@ export default {
 }
 
 .budget-label {
-  color: #64748b;
+  color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -253,12 +253,12 @@ export default {
 .budget-readout {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink);
 }
 
 .budget-slider {
   width: 100%;
-  accent-color: #0f172a;
+  accent-color: var(--ink);
 }
 
 .header-row {
@@ -272,12 +272,12 @@ export default {
   margin-left: 0.75rem;
   font-size: 0.813rem;
   font-weight: 400;
-  color: #64748b;
+  color: var(--muted);
 }
 
 .place-order-btn {
-  background: #0f172a;
-  color: white;
+  background: var(--solid-bg);
+  color: var(--solid-ink);
   border: none;
   border-radius: 8px;
   padding: 0.5rem 1.25rem;
@@ -288,18 +288,18 @@ export default {
 }
 
 .place-order-btn:hover:not(:disabled) {
-  background: #1e293b;
+  background: var(--solid-hover);
 }
 
 .place-order-btn:disabled {
-  background: #cbd5e1;
+  background: var(--slate-300);
   cursor: not-allowed;
 }
 
 .empty-state {
   padding: 2rem;
   text-align: center;
-  color: #64748b;
+  color: var(--muted);
 }
 
 .banner {
@@ -314,19 +314,19 @@ export default {
 }
 
 .banner-success {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
+  background: var(--c-f0fdf4);
+  border: 1px solid var(--c-bbf7d0);
+  color: var(--c-166534);
 }
 
 .banner-success a {
-  color: #166534;
+  color: var(--c-166534);
   font-weight: 600;
 }
 
 .banner-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--c-fef2f2);
+  border: 1px solid var(--c-fecaca);
+  color: var(--c-991b1b);
 }
 </style>
