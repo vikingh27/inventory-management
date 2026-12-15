@@ -7,6 +7,17 @@ export default {
     finance: '財務',
     demandForecast: '需要予測',
     restocking: '補充発注',
+    reports: 'レポート',
+    groups: {
+      operations: '業務',
+      planningFinance: '計画と財務'
+    },
+    primaryNavigation: 'メインナビゲーション',
+    openMenu: 'メニューを開く',
+    closeMenu: 'メニューを閉じる',
+    collapseSidebar: 'サイドバーを折りたたむ',
+    toggleSidebar: 'サイドバーの切り替え',
+    expandSidebar: 'サイドバーを展開',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -210,7 +221,12 @@ export default {
     category: 'カテゴリ',
     orderStatus: '注文ステータス',
     all: 'すべて',
-    allMonths: 'すべての月'
+    allMonths: 'すべての月',
+    title: 'フィルター',
+    clearAll: 'すべてクリア',
+    activeFilters: '適用中のフィルター',
+    removeFilter: 'フィルターを解除: {label}',
+    closePanel: 'フィルターを閉じる'
   },
 
   // Statuses

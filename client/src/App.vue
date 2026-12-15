@@ -1,45 +1,37 @@
 <template>
-  <div class="app">
-    <header class="top-nav">
-      <div class="nav-container">
-        <div class="logo">
-          <h1>{{ t('nav.companyName') }}</h1>
-          <span class="subtitle">{{ t('nav.subtitle') }}</span>
-        </div>
-        <nav class="nav-tabs">
-          <router-link to="/" :class="{ active: $route.path === '/' }">
-            {{ t('nav.overview') }}
-          </router-link>
-          <router-link to="/inventory" :class="{ active: $route.path === '/inventory' }">
-            {{ t('nav.inventory') }}
-          </router-link>
-          <router-link to="/orders" :class="{ active: $route.path === '/orders' }">
-            {{ t('nav.orders') }}
-          </router-link>
-          <router-link to="/spending" :class="{ active: $route.path === '/spending' }">
-            {{ t('nav.finance') }}
-          </router-link>
-          <router-link to="/demand" :class="{ active: $route.path === '/demand' }">
-            {{ t('nav.demandForecast') }}
-          </router-link>
-          <router-link to="/restocking" :class="{ active: $route.path === '/restocking' }">
-            {{ t('nav.restocking') }}
-          </router-link>
-          <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
-            Reports
-          </router-link>
-        </nav>
-        <LanguageSwitcher />
-        <ProfileMenu
-          @show-profile-details="showProfileDetails = true"
-          @show-tasks="showTasks = true"
-        />
-      </div>
-    </header>
-    <FilterBar />
-    <main class="main-content">
-      <router-view />
-    </main>
+  <div class="app" :class="{ 'is-collapsed': sidebarCollapsed }">
+    <AppSidebar
+      :open="menuOpen"
+      @close="closeMenu"
+      @show-profile-details="openProfileDetails"
+      @show-tasks="openTasks"
+    />
+    <div v-if="menuOpen" class="sidebar-backdrop" @click="closeMenu"></div>
+
+    <!-- inert while the mobile drawer is open so focus cannot leave it -->
+    <div class="app-content" :inert="menuOpen ? '' : null">
+      <!-- Slim top bar, mobile only -->
+      <header class="mobile-topbar">
+        <span class="mobile-logo">{{ t('nav.companyName') }}</span>
+        <button
+          ref="menuButton"
+          type="button"
+          class="menu-button"
+          :aria-label="t('nav.openMenu')"
+          :aria-expanded="menuOpen ? 'true' : 'false'"
+          aria-controls="app-sidebar"
+          @click="menuOpen = !menuOpen"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </header>
+      <FilterBar />
+      <main class="main-content">
+        <router-view />
+      </main>
+    </div>
 
     <ProfileDetailsModal
       :is-open="showProfileDetails"
@@ -58,30 +50,112 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
+import { useSidebar } from './composables/useSidebar'
+import { useScrollLock } from './composables/useScrollLock'
 import FilterBar from './components/FilterBar.vue'
-import ProfileMenu from './components/ProfileMenu.vue'
+import AppSidebar from './components/AppSidebar.vue'
 import ProfileDetailsModal from './components/ProfileDetailsModal.vue'
 import TasksModal from './components/TasksModal.vue'
-import LanguageSwitcher from './components/LanguageSwitcher.vue'
 
 export default {
   name: 'App',
   components: {
     FilterBar,
-    ProfileMenu,
+    AppSidebar,
     ProfileDetailsModal,
-    TasksModal,
-    LanguageSwitcher
+    TasksModal
   },
   setup() {
     const { currentUser } = useAuth()
     const { t } = useI18n()
+    const { collapsed: sidebarCollapsed, isMobile } = useSidebar()
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
+    const route = useRoute()
+
+    // Mobile off-canvas sidebar state
+    const menuOpen = ref(false)
+    const menuButton = ref(null)
+    const { setLocked } = useScrollLock()
+
+    // Every close path (Esc, backdrop, close button, nav-link click, route change,
+    // opening a modal) goes through here. Focus returns to the opener only if the
+    // drawer was actually open, so desktop route changes never steal focus.
+    const closeMenu = () => {
+      if (!menuOpen.value) return
+      menuOpen.value = false
+      nextTick(() => menuButton.value && menuButton.value.focus())
+    }
+
+    // Scroll lock is shared with the filter drawer via a counter
+    watch(menuOpen, (open) => setLocked(open))
+    watch(() => route.fullPath, closeMenu)
+
+    // Esc closes the topmost layer: modal first, then the mobile drawer. Events already
+    // handled (defaultPrevented, e.g. a footer menu consuming Esc) are ignored.
+    const onKeydown = (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (showTasks.value) showTasks.value = false
+      else if (showProfileDetails.value) showProfileDetails.value = false
+      else if (menuOpen.value) closeMenu()
+    }
+
+    // Modal isolation. The modals are teleported to <body>, outside #app, so marking
+    // #app inert keeps focus in the modal. flush:'sync' so inert is cleared BEFORE focus
+    // is restored to an element inside #app.
+    const modalOpen = computed(() => showTasks.value || showProfileDetails.value)
+    watch(modalOpen, (open) => {
+      const appRoot = document.getElementById('app')
+      if (appRoot) appRoot.toggleAttribute('inert', open)
+      setLocked(open)
+    }, { flush: 'sync' })
+
+    // Focus handling is a separate normal-flush watcher: nextTick inside a sync watcher
+    // would resolve before the teleported modal has rendered.
+    watch(modalOpen, (open) => {
+      nextTick(() => {
+        if (open) {
+          const btn = document.querySelector('.modal-overlay .close-button')
+          if (btn) btn.focus()
+          return
+        }
+        // Opener: the profile trigger on desktop; on mobile the drawer is closed (and its
+        // footer hidden), so the hamburger button is the only sensible target.
+        const target = isMobile.value ? menuButton.value : document.querySelector('.profile-button')
+        if (target) target.focus()
+      })
+    })
+
+    // If the viewport grows past the mobile breakpoint, the drawer no longer applies.
+    // Same single breakpoint as the CSS (max-width: 900px) so no width falls between.
+    const mobileQuery = window.matchMedia('(max-width: 900px)')
+    const onBreakpoint = (event) => {
+      if (!event.matches) menuOpen.value = false
+    }
+
+    // A modal opened from the sidebar menu must not sit over an open drawer
+    const openProfileDetails = () => {
+      closeMenu()
+      showProfileDetails.value = true
+    }
+    const openTasks = () => {
+      closeMenu()
+      showTasks.value = true
+    }
+
+    onMounted(() => {
+      window.addEventListener('keydown', onKeydown)
+      mobileQuery.addEventListener('change', onBreakpoint)
+    })
+    onBeforeUnmount(() => {
+      window.removeEventListener('keydown', onKeydown)
+      mobileQuery.removeEventListener('change', onBreakpoint)
+    })
     const apiTasks = ref([])
 
     // Merge mock tasks from currentUser with API tasks
@@ -153,6 +227,12 @@ export default {
 
     return {
       t,
+      menuOpen,
+      sidebarCollapsed,
+      menuButton,
+      closeMenu,
+      openProfileDetails,
+      openTasks,
       showProfileDetails,
       showTasks,
       tasks,
@@ -165,6 +245,51 @@ export default {
 </script>
 
 <style>
+/* Design tokens, option C "Tinted panel". Use these everywhere; do not hardcode. */
+:root {
+  /* Sidebar */
+  --sidebar-bg: #f1f5f9;
+  --sidebar-ink: #334155;
+  --sidebar-muted: #475569;
+  --sidebar-w: 260px;
+  --sidebar-w-collapsed: 72px;
+  --nav-active-bg: #ffffff;
+  --nav-active-ink: #0f766e;
+  --nav-active-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+
+  /* Colour */
+  --accent: #0d9488;       /* non-text accents (borders, focus rings, avatar) */
+  --accent-ink: #0f766e;   /* accent for text and filled badges with white text (AA contrast) */
+  --accent-soft: #f0fdfa;   /* light teal tint for chips and selected rows */
+  --accent-border: #99f6e4;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc; /* table header rows */
+  --border: #e2e8f0;
+  --border-soft: #f1f5f9;   /* hairline row dividers */
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #64748b;
+
+  --radius: 12px;
+
+  /* Spacing scale (4px steps) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+
+  /* Spacious density */
+  --page-gutter: var(--space-8);
+  --card-pad: 28px;
+  --grid-gap: var(--space-6);
+  --row-h: 56px;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -173,161 +298,160 @@ export default {
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background: #f8fafc;
-  color: #1e293b;
+  background: var(--canvas);
+  color: var(--ink-2);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Shell: sidebar + content column. --topbar-h is the height of the sticky mobile
+   top bar (0 on desktop); the filter bar uses it as its sticky offset. */
 .app {
+  --topbar-h: 0px;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+  /* Content column reflows as --sidebar-w changes between expanded and rail widths */
+  transition: grid-template-columns 0.2s ease;
+}
+
+/* Icon-only rail. Desktop only: the mobile drawer always shows the full sidebar. */
+@media not all and (max-width: 900px) {
+  .app.is-collapsed {
+    --sidebar-w: var(--sidebar-w-collapsed);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    transition: none;
+  }
+}
+
+.app-content {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
 }
 
-.top-nav {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.nav-container {
-  max-width: 1600px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  padding: 0 2rem;
-  height: 70px;
-}
-
-.nav-container > .nav-tabs {
-  margin-left: auto;
-  margin-right: 1rem;
-}
-
-.nav-container > .language-switcher {
-  margin-right: 1rem;
-}
-
-.logo {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-
-.logo h1 {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.subtitle {
-  font-size: 0.813rem;
-  color: #64748b;
-  font-weight: 400;
-  padding-left: 0.75rem;
-  border-left: 1px solid #e2e8f0;
-}
-
-.nav-tabs {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.nav-tabs a {
-  padding: 0.625rem 1.25rem;
-  color: #64748b;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.938rem;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  position: relative;
-}
-
-.nav-tabs a:hover {
-  color: #0f172a;
-  background: #f1f5f9;
-}
-
-.nav-tabs a.active {
-  color: #2563eb;
-  background: #eff6ff;
-}
-
-.nav-tabs a.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #2563eb;
+.mobile-topbar,
+.sidebar-backdrop {
+  display: none;
 }
 
 .main-content {
   flex: 1;
-  max-width: 1600px;
   width: 100%;
-  margin: 0 auto;
-  padding: 1.5rem 2rem;
+  max-width: 1440px;
+  padding: var(--space-7) var(--page-gutter) var(--space-8);
 }
 
+@media (max-width: 900px) {
+  .app {
+    --topbar-h: 56px;
+    grid-template-columns: minmax(0, 1fr);
+    --page-gutter: var(--space-4);
+    --card-pad: var(--space-5);
+    --grid-gap: var(--space-4);
+  }
+
+  .mobile-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--topbar-h);
+    padding: 0 var(--space-4);
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mobile-logo {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: var(--nav-active-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--sidebar-ink);
+    cursor: pointer;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(15, 23, 42, 0.4);
+  }
+
+  .main-content {
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-6);
+  }
+}
+
+/* Page header */
 .page-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
 }
 
 .page-header h2 {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 0.375rem;
-  letter-spacing: -0.025em;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.02em;
 }
 
 .page-header p {
-  color: #64748b;
-  font-size: 0.938rem;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 0.9375rem;
 }
 
+/* Stat cards */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--grid-gap);
+  margin-bottom: var(--grid-gap);
 }
 
 .stat-card {
-  background: white;
-  padding: 1.25rem;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
-}
-
-.stat-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  background: var(--surface);
+  padding: var(--card-pad);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
 }
 
 .stat-label {
-  color: #64748b;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.625rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: var(--space-2);
 }
 
 .stat-value {
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-card.warning .stat-value {
@@ -346,30 +470,33 @@ body {
   color: #2563eb;
 }
 
+/* Cards */
 .card {
-  background: white;
-  border-radius: 10px;
-  padding: 1.25rem;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 1.25rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--card-pad);
+  border: 1px solid var(--border);
+  margin-bottom: var(--grid-gap);
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
-  padding-bottom: 0.875rem;
-  border-bottom: 1px solid #e2e8f0;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
 }
 
 .card-title {
   font-size: 1.125rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
 }
 
+/* Tables: ~56px rows, muted header, hairline dividers, tabular numbers */
 .table-container {
   overflow-x: auto;
 }
@@ -377,29 +504,36 @@ body {
 table {
   width: 100%;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
 
 thead {
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--surface-muted);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 th {
   text-align: left;
-  padding: 0.5rem 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  height: 44px;
+  padding: 0 var(--space-3);
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 td {
-  padding: 0.5rem 0.75rem;
-  border-top: 1px solid #f1f5f9;
-  color: #334155;
+  height: var(--row-h);
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--border-soft);
+  color: var(--ink-2);
   font-size: 0.875rem;
+}
+
+/* Keep identifiers like SKUs and order IDs on one line */
+td:first-child {
+  white-space: nowrap;
 }
 
 tbody tr {
@@ -407,17 +541,18 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #f8fafc;
+  background: var(--surface-muted);
 }
 
+/* Badges: soft pills. Colours are status colours only. */
 .badge {
   display: inline-block;
-  padding: 0.313rem 0.75rem;
-  border-radius: 6px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .badge.success {
@@ -472,18 +607,18 @@ tbody tr:hover {
 
 .loading {
   text-align: center;
-  padding: 3rem;
-  color: #64748b;
-  font-size: 0.938rem;
+  padding: var(--space-8);
+  color: var(--muted);
+  font-size: 0.9375rem;
 }
 
 .error {
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #991b1b;
-  padding: 1rem;
-  border-radius: 8px;
-  margin: 1rem 0;
-  font-size: 0.938rem;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius);
+  margin: var(--space-4) 0;
+  font-size: 0.9375rem;
 }
 </style>

@@ -1,9 +1,18 @@
 <template>
-  <div class="language-switcher">
+  <div
+    ref="root"
+    class="language-switcher"
+    :class="{ 'placement-up': placement === 'up', compact }"
+    @focusout="onFocusOut"
+    @keydown.esc="onEscape"
+  >
     <button
+      ref="trigger"
+      type="button"
       class="language-button"
+      :title="compact ? localeName : null"
+      :aria-expanded="isDropdownOpen ? 'true' : 'false'"
       @click="toggleDropdown"
-      @blur="handleBlur"
     >
       <svg
         width="20"
@@ -11,6 +20,7 @@
         viewBox="0 0 20 20"
         fill="none"
         class="globe-icon"
+        aria-hidden="true"
       >
         <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5"/>
         <path d="M3 10H17" stroke="currentColor" stroke-width="1.5"/>
@@ -25,18 +35,23 @@
         height="16"
         viewBox="0 0 16 16"
         fill="none"
+        aria-hidden="true"
       >
         <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       </svg>
     </button>
 
-    <div v-if="isDropdownOpen" class="dropdown-menu">
+    <!-- Disclosure pattern (button + aria-expanded), not role=menu: no arrow-key contract to honour.
+         mousedown.prevent keeps focus on the trigger for mouse users so the menu
+         is not closed by a blur before the click lands -->
+    <div v-if="isDropdownOpen" class="dropdown-menu" @mousedown.prevent>
       <button
         v-for="locale in availableLocales"
         :key="locale"
+        type="button"
         class="dropdown-item"
         :class="{ active: currentLocale === locale }"
-        @mousedown.prevent="selectLanguage(locale)"
+        @click="selectLanguage(locale)"
       >
         <span class="language-name">{{ getLanguageName(locale) }}</span>
         <svg
@@ -46,6 +61,7 @@
           viewBox="0 0 18 18"
           fill="none"
           class="check-icon"
+          aria-hidden="true"
         >
           <path d="M4 9L7.5 12.5L14 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -55,12 +71,29 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useI18n } from '../composables/useI18n'
+
+// placement: 'down' (default, header use) or 'up' (sidebar footer, where a
+// downward menu would render below the viewport).
+defineProps({
+  placement: {
+    type: String,
+    default: 'down',
+    validator: (value) => ['down', 'up'].includes(value)
+  },
+  // compact: icon/avatar-only trigger (collapsed sidebar rail)
+  compact: {
+    type: Boolean,
+    default: false
+  }
+})
 
 const { currentLocale, setLocale, availableLocales, localeName } = useI18n()
 
 const isDropdownOpen = ref(false)
+const root = ref(null)
+const trigger = ref(null)
 
 const languageNames = {
   en: 'English',
@@ -73,18 +106,43 @@ const getLanguageName = (locale) => {
 
 const toggleDropdown = () => {
   isDropdownOpen.value = !isDropdownOpen.value
+  // Safari does not focus a button on click; focus it explicitly so focusout/Esc work
+  if (trigger.value) trigger.value.focus()
 }
 
-const handleBlur = () => {
-  // Delay to allow mousedown events on dropdown items to fire first
-  setTimeout(() => {
+// Safari-safe outside-click close: focusout alone misses clicks on non-focusable
+// areas there. Listener exists only while the menu is open.
+const onPointerDown = (event) => {
+  if (root.value && !root.value.contains(event.target)) isDropdownOpen.value = false
+}
+watch(isDropdownOpen, (open) => {
+  if (open) document.addEventListener('pointerdown', onPointerDown)
+  else document.removeEventListener('pointerdown', onPointerDown)
+})
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown))
+
+// Close when focus leaves the whole widget, but not when it moves between the
+// trigger and the menu's own items.
+const onFocusOut = (event) => {
+  if (root.value && !root.value.contains(event.relatedTarget)) {
     isDropdownOpen.value = false
-  }, 200)
+  }
+}
+
+const onEscape = (event) => {
+  if (!isDropdownOpen.value) return
+  // Consume the key only when a menu was actually open, so an enclosing drawer or
+  // modal does not also close (App's window handler ignores defaultPrevented events).
+  event.preventDefault()
+  event.stopPropagation()
+  isDropdownOpen.value = false
+  trigger.value && trigger.value.focus()
 }
 
 const selectLanguage = (locale) => {
   setLocale(locale)
   isDropdownOpen.value = false
+  nextTick(() => trigger.value && trigger.value.focus())
 }
 </script>
 
@@ -100,7 +158,7 @@ const selectLanguage = (locale) => {
   padding: 0.5rem 0.875rem;
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
@@ -168,8 +226,8 @@ const selectLanguage = (locale) => {
 }
 
 .dropdown-item.active {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 
 .language-name {
@@ -177,7 +235,52 @@ const selectLanguage = (locale) => {
 }
 
 .check-icon {
-  color: #2563eb;
+  color: var(--accent-ink);
   flex-shrink: 0;
+}
+
+/* Sidebar footer variant: full-width trigger, menu opens upward */
+.placement-up .language-button {
+  width: 100%;
+}
+
+.placement-up .language-label {
+  flex: 1;
+  text-align: left;
+}
+
+.placement-up .dropdown-menu {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  right: 0;
+  min-width: 0;
+}
+
+/* Compact (collapsed rail): icon/avatar-only trigger, label kept for screen readers.
+   The menu opens upward and may extend right over the content. */
+.compact .language-button {
+  width: auto;
+  justify-content: center;
+  padding: var(--space-2);
+}
+
+.compact .language-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.compact .chevron {
+  display: none;
+}
+
+.compact .dropdown-menu {
+  left: 0;
+  right: auto;
+  min-width: 160px;
 }
 </style>

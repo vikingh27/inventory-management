@@ -727,20 +727,13 @@ export default {
 </script>
 
 <style scoped>
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
 .header-meta {
   font-size: 0.813rem;
   color: #64748b;
 }
 
 .kpi-section {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-7);
 }
 
 .section-title {
@@ -749,20 +742,21 @@ export default {
   color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-4);
 }
 
 .kpi-card {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem;
+  border-radius: var(--radius);
+  /* 20px rather than the full card padding so five KPI cards fit one row at 1440px */
+  padding: var(--space-5);
 }
 
 .kpi-header {
@@ -778,7 +772,8 @@ export default {
 }
 
 .kpi-value {
-  font-size: 2rem;
+  font-size: 1.625rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: #0f172a;
   margin-bottom: 0.5rem;
@@ -813,8 +808,8 @@ export default {
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  gap: var(--grid-gap);
+  margin-bottom: var(--grid-gap);
 }
 
 .chart-card.full-width {

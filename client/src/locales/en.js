@@ -7,6 +7,17 @@ export default {
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
     restocking: 'Restocking',
+    reports: 'Reports',
+    groups: {
+      operations: 'Operations',
+      planningFinance: 'Planning and finance'
+    },
+    primaryNavigation: 'Primary navigation',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    collapseSidebar: 'Collapse sidebar',
+    toggleSidebar: 'Toggle sidebar',
+    expandSidebar: 'Expand sidebar',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -210,7 +221,12 @@ export default {
     category: 'Category',
     orderStatus: 'Order Status',
     all: 'All',
-    allMonths: 'All Months'
+    allMonths: 'All Months',
+    title: 'Filters',
+    clearAll: 'Clear all',
+    activeFilters: 'Active filters',
+    removeFilter: 'Remove filter: {label}',
+    closePanel: 'Close filters'
   },
 
   // Statuses
