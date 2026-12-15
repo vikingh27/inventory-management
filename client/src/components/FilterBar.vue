@@ -276,8 +276,8 @@ export default {
 }
 
 .filters-button:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--surface-muted);
+  border-color: var(--slate-300);
 }
 
 .count-badge {
@@ -418,7 +418,7 @@ export default {
 }
 
 .drawer-close:hover {
-  background: #f1f5f9;
+  background: var(--border-soft);
   color: var(--ink);
 }
 

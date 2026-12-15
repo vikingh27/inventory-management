@@ -318,7 +318,7 @@ export default {
 
 <style scoped>
 .reports-table tr:hover {
-  background: #f8fafc;
+  background: var(--surface-muted);
 }
 
 .chart-container {
@@ -364,7 +364,7 @@ export default {
 .bar-label {
   margin-top: 0.5rem;
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--muted);
   text-align: center;
   transform: rotate(-45deg);
   white-space: nowrap;
@@ -372,12 +372,12 @@ export default {
 }
 
 .positive-change {
-  color: #16a34a;
+  color: var(--t-16a34a);
   font-weight: 600;
 }
 
 .negative-change {
-  color: #dc2626;
+  color: var(--t-dc2626);
   font-weight: 600;
 }
 

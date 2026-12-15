@@ -73,6 +73,26 @@
     <div class="sidebar-footer">
       <!-- The mobile drawer is always expanded, so never compact there even though
            `collapsed` is true below 1280px -->
+      <!-- Constant accessible name + aria-pressed conveys state (same pattern as the collapse
+           toggle); the title tooltip names the action. Label is visually hidden when collapsed. -->
+      <button
+        type="button"
+        class="theme-toggle"
+        :aria-pressed="isDark ? 'true' : 'false'"
+        :aria-label="t('nav.theme')"
+        :title="isDark ? t('nav.switchToLight') : t('nav.switchToDark')"
+        @click="toggleTheme"
+      >
+        <svg v-if="isDark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />
+        </svg>
+        <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+        <span class="theme-label">{{ t('nav.theme') }}</span>
+        <span class="theme-switch" aria-hidden="true"><span class="theme-knob"></span></span>
+      </button>
       <LanguageSwitcher placement="up" :compact="collapsed && !isMobile" />
       <ProfileMenu
         placement="up"
@@ -89,6 +109,7 @@ import { useRoute } from 'vue-router'
 import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from '../composables/useI18n'
 import { useSidebar } from '../composables/useSidebar'
+import { useTheme } from '../composables/useTheme'
 import LanguageSwitcher from './LanguageSwitcher.vue'
 import ProfileMenu from './ProfileMenu.vue'
 
@@ -159,6 +180,7 @@ export default {
     const { t } = useI18n()
     const route = useRoute()
     const { collapsed, isMobile, toggleCollapsed } = useSidebar()
+    const { isDark, toggleTheme } = useTheme()
 
     // Custom tooltip for the icon-only rail (native title is NOT set on nav items, so
     // there is never a double tooltip). Placed from the item's viewport rect.
@@ -187,6 +209,8 @@ export default {
       t,
       collapsed,
       isMobile,
+      isDark,
+      toggleTheme,
       tip,
       showTip,
       hideTip,
@@ -296,7 +320,7 @@ export default {
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--hover-bg);
 }
 
 .nav-item:focus-visible {
@@ -332,6 +356,78 @@ export default {
 }
 
 
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0.5rem 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--surface-muted);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.theme-toggle svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.theme-label {
+  flex: 1;
+  text-align: left;
+}
+
+/* Small switch graphic; state is conveyed by aria-pressed, this is decorative */
+.theme-switch {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--slate-300);
+  transition: background-color 0.2s ease;
+}
+
+.theme-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.theme-toggle[aria-pressed="true"] .theme-switch {
+  background: var(--accent);
+}
+
+.theme-toggle[aria-pressed="true"] .theme-knob {
+  transform: translateX(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch,
+  .theme-knob {
+    transition: none;
+  }
+}
+
 .logo-mark {
   display: none;
   align-items: center;
@@ -362,7 +458,7 @@ export default {
 }
 
 .collapse-toggle:hover {
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--hover-bg);
   color: var(--sidebar-ink);
 }
 
@@ -383,7 +479,7 @@ export default {
   padding: var(--space-1) var(--space-3);
   border-radius: 8px;
   background: var(--ink);
-  color: #ffffff;
+  color: var(--solid-ink);
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
@@ -481,6 +577,26 @@ export default {
 
   .is-collapsed .sidebar-footer {
     align-items: center;
+  }
+
+  /* Collapsed: icon-only square; label stays for screen readers, switch graphic hidden */
+  .is-collapsed .theme-toggle {
+    width: auto;
+    justify-content: center;
+    padding: var(--space-2);
+  }
+
+  .is-collapsed .theme-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .is-collapsed .theme-switch {
+    display: none;
   }
 }
 
