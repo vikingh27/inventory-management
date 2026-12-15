@@ -27,6 +27,48 @@
         </div>
       </div>
 
+      <!-- Restock orders are listed separately and never counted in the status cards above -->
+      <!-- Hidden when empty so the page is unchanged until a restock order exists -->
+      <div v-if="restockOrders.length > 0" class="card submitted-orders">
+        <div class="card-header">
+          <h3 class="card-title">{{ t('orders.submittedOrders.title') }} ({{ restockOrders.length }})</h3>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t('orders.submittedOrders.orderNumber') }}</th>
+                <th>{{ t('orders.submittedOrders.items') }}</th>
+                <th>{{ t('orders.submittedOrders.totalValue') }}</th>
+                <th>{{ t('orders.submittedOrders.submittedDate') }}</th>
+                <th>{{ t('orders.submittedOrders.leadTime') }}</th>
+                <th>{{ t('orders.submittedOrders.expectedDelivery') }}</th>
+                <th>{{ t('orders.submittedOrders.status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in restockOrders" :key="order.id">
+                <td><strong>{{ order.order_number }}</strong></td>
+                <td>
+                  <div>{{ t('orders.itemsCount', { count: order.items.length }) }}</div>
+                  <div v-for="item in order.items.slice(0, 3)" :key="item.sku" class="item-meta">
+                    {{ t('orders.submittedOrders.itemLine', { name: item.name, quantity: item.quantity }) }}
+                  </div>
+                  <div v-if="order.items.length > 3" class="item-meta">
+                    {{ t('orders.submittedOrders.moreItems', { count: order.items.length - 3 }) }}
+                  </div>
+                </td>
+                <td><strong>{{ formatCurrency(order.total_value, currentCurrency) }}</strong></td>
+                <td>{{ formatDateSafe(order.submitted_date) }}</td>
+                <td>{{ t('orders.submittedOrders.leadTimeDays', { count: order.lead_time_days }) }}</td>
+                <td>{{ formatDateSafe(order.expected_delivery) }}</td>
+                <td><span class="badge info">{{ t('orders.submittedOrders.statusSubmitted') }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">{{ t('orders.allOrders') }} ({{ orders.length }})</h3>
@@ -83,6 +125,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrency } from '../utils/currency'
 
 export default {
   name: 'Orders',
@@ -95,6 +138,7 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+    const restockOrders = ref([])
 
     // Use shared filters
     const {
@@ -109,7 +153,15 @@ export default {
       try {
         loading.value = true
         const filters = getCurrentFilters()
-        const fetchedOrders = await api.getOrders(filters)
+        // Restock orders ignore the global filters; a failure here must not hide the main orders
+        const [fetchedOrders, fetchedRestock] = await Promise.all([
+          api.getOrders(filters),
+          api.getRestockOrders().catch(err => {
+            console.error('Failed to load restock orders:', err)
+            return []
+          })
+        ])
+        restockOrders.value = fetchedRestock
 
         // Sort orders by order_date (earliest first)
         orders.value = fetchedOrders.sort((a, b) => {
@@ -153,6 +205,12 @@ export default {
       })
     }
 
+    // Returns an empty string for missing/invalid dates instead of "Invalid Date"
+    const formatDateSafe = (dateString) => {
+      if (!dateString || isNaN(new Date(dateString).getTime())) return ''
+      return formatDate(dateString)
+    }
+
     onMounted(loadOrders)
 
     return {
@@ -160,6 +218,10 @@ export default {
       loading,
       error,
       orders,
+      restockOrders,
+      currentCurrency,
+      formatCurrency,
+      formatDateSafe,
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,

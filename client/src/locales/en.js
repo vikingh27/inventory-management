@@ -6,6 +6,18 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
+    reports: 'Reports',
+    groups: {
+      operations: 'Operations',
+      planningFinance: 'Planning and finance'
+    },
+    primaryNavigation: 'Primary navigation',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    collapseSidebar: 'Collapse sidebar',
+    toggleSidebar: 'Toggle sidebar',
+    expandSidebar: 'Expand sidebar',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -110,6 +122,20 @@ export default {
     totalRevenue: 'Total Revenue',
     avgOrderValue: 'Avg Order Value',
     onTimeDelivery: 'On-Time Delivery',
+    submittedOrders: {
+      title: 'Submitted Orders',
+      orderNumber: 'Order Number',
+      items: 'Items',
+      totalValue: 'Total Value',
+      submittedDate: 'Submitted',
+      leadTime: 'Lead Time',
+      leadTimeDays: '{count} days',
+      expectedDelivery: 'Expected Delivery',
+      status: 'Status',
+      statusSubmitted: 'Submitted',
+      itemLine: '{name} x {quantity}',
+      moreItems: '+{count} more'
+    },
     itemsCount: '{count} items',
     quantity: 'Qty',
     table: {
@@ -195,7 +221,12 @@ export default {
     category: 'Category',
     orderStatus: 'Order Status',
     all: 'All',
-    allMonths: 'All Months'
+    allMonths: 'All Months',
+    title: 'Filters',
+    clearAll: 'Clear all',
+    activeFilters: 'Active filters',
+    removeFilter: 'Remove filter: {label}',
+    closePanel: 'Close filters'
   },
 
   // Statuses
@@ -207,6 +238,35 @@ export default {
     inStock: 'In Stock',
     lowStock: 'Low Stock',
     adequate: 'Adequate'
+  },
+
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Plan a restock purchase within your budget, prioritized by demand gap',
+    budget: 'Budget',
+    budgetLabel: 'Restock budget',
+    plannedSpend: 'Planned Spend',
+    remainingBudget: 'Remaining Budget',
+    recommendations: 'Recommendations',
+    updating: 'Updating recommendations...',
+    empty: 'No items fit within this budget. Increase the budget to see recommendations.',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing order...',
+    loadError: 'Failed to load recommendations',
+    orderError: 'Failed to place order',
+    orderPlaced: 'Order {orderNumber} submitted. Expected delivery: {date}.',
+    viewOrders: 'View in Orders',
+    table: {
+      sku: 'SKU',
+      item: 'Item',
+      trend: 'Trend',
+      gap: 'Demand Gap',
+      quantity: 'Quantity',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time (days)'
+    }
   },
 
   // Trends

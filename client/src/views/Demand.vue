@@ -227,15 +227,15 @@ export default {
 .demand-trend-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
+  gap: var(--grid-gap);
+  margin-bottom: var(--grid-gap);
 }
 
 .trend-card {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1.5rem;
+  border-radius: var(--radius);
+  padding: var(--card-pad);
   transition: all 0.2s ease;
 }
 
