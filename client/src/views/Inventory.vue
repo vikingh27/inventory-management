@@ -11,6 +11,13 @@
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">{{ t('inventory.stockLevels') }} ({{ filteredItems.length }} {{ t('inventory.skus') }})</h3>
+          <div class="header-actions">
+          <button
+            type="button"
+            class="btn-export"
+            :disabled="filteredItems.length === 0"
+            @click="exportCsv"
+          >{{ t('inventory.exportCsv') }}</button>
           <div class="search-box">
             <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
@@ -31,6 +38,7 @@
                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
               </svg>
             </button>
+          </div>
           </div>
         </div>
         <div class="table-container">
@@ -88,6 +96,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { buildCsv, downloadCsv, dateStamp } from '../utils/csv'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
 
 export default {
@@ -201,6 +210,24 @@ export default {
       showItemModal.value = true
     }
 
+    // Export exactly the rows shown (filters + search + sort), same column order as the table.
+    // Numbers are raw (no currency symbol / grouping); text columns use the displayed labels.
+    const exportCsv = () => {
+      if (!filteredItems.value.length) return
+      const columns = [
+        { header: t('inventory.table.sku'), value: i => i.sku },
+        { header: t('inventory.table.itemName'), value: i => translateProductName(i.name) },
+        { header: t('inventory.table.category'), value: i => translateCategory(i.category) },
+        { header: t('inventory.table.quantityOnHand'), value: i => i.quantity_on_hand },
+        { header: t('inventory.table.reorderPoint'), value: i => i.reorder_point },
+        { header: t('inventory.table.unitCost'), value: i => i.unit_cost },
+        { header: t('inventory.table.totalValue'), value: i => Math.round(i.quantity_on_hand * i.unit_cost * 100) / 100 },
+        { header: t('inventory.table.location'), value: i => translateWarehouse(i.location) },
+        { header: t('inventory.table.status'), value: i => getStockStatus(i) }
+      ]
+      downloadCsv(buildCsv(filteredItems.value, columns), `inventory-${dateStamp()}.csv`)
+    }
+
     onMounted(loadInventory)
 
     return {
@@ -216,6 +243,7 @@ export default {
       showItemModal,
       selectedItem,
       showItemDetail,
+      exportCsv,
       currencySymbol,
       translateProductName,
       translateWarehouse
@@ -225,6 +253,36 @@ export default {
 </script>
 
 <style scoped>
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-export {
+  padding: 0.5rem 1rem;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.btn-export:hover:not(:disabled) {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+}
+
+.btn-export:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .search-box {
   position: relative;
   display: flex;
